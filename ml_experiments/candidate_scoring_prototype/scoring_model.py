@@ -238,10 +238,10 @@ def score_candidate_ml(candidate: Dict[str, Any]) -> Dict[str, Any]:
         return rule_result
 
     feature_order = metrics.get("feature_order", FEATURE_NAMES)
-    import pandas as pd
-    x_df = pd.DataFrame([[sanitized[feat] for feat in feature_order]], columns=feature_order)
+    import numpy as np
+    x_arr = np.array([[sanitized[feat] for feat in feature_order]], dtype=float)
 
-    raw_prediction = float(model.predict(x_df)[0])
+    raw_prediction = float(model.predict(x_arr)[0])
     overall_score = round(max(0.0, min(100.0, raw_prediction)), 2)
 
     # Feature contributions (exact linear decomposition for Ridge)

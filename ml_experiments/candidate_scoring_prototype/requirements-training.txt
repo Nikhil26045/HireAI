@@ -1,0 +1,2 @@
+-r requirements-scoring.txt
+pandas==2.3.3
