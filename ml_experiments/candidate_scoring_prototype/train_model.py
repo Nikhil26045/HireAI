@@ -15,6 +15,7 @@ proxy generation process, NOT real-world predictive validity.
 """
 
 import json
+import platform
 from pathlib import Path
 import joblib
 import numpy as np
@@ -182,7 +183,9 @@ def train_and_evaluate():
     # Prepare metrics payload
     metrics_payload = {
         "model_version": "v1.0-ml-proxy",
+        "python_version": platform.python_version(),
         "scikit_learn_version": sklearn.__version__,
+        "numpy_version": np.__version__,
         "dataset_info": {
             "total_rows": len(df),
             "train_rows": len(X_train),

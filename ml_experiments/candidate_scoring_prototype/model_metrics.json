@@ -1,6 +1,8 @@
 {
   "model_version": "v1.0-ml-proxy",
-  "scikit_learn_version": "1.9.1",
+  "python_version": "3.10.11",
+  "scikit_learn_version": "1.7.2",
+  "numpy_version": "2.2.6",
   "dataset_info": {
     "total_rows": 5000,
     "train_rows": 4000,
@@ -32,9 +34,9 @@
         "rmse": 3.0042123078075447
       },
       "Gradient Boosting": {
-        "r2": 0.9544591666923763,
-        "mae": 2.6306724111288746,
-        "rmse": 3.313244370604038
+        "r2": 0.9544841062508741,
+        "mae": 2.630924084036917,
+        "rmse": 3.3122853182678775
       }
     },
     "holdout_test_set": {
@@ -46,11 +48,11 @@
       "Ridge Regression": {
         "r2": 0.9616880580767332,
         "mae": 2.422041615055761,
-        "rmse": 3.001471157851347
+        "rmse": 3.0014711578513475
       },
       "Gradient Boosting": {
         "r2": 0.9556691501483783,
-        "mae": 2.5840750597163473,
+        "mae": 2.5840750597163478,
         "rmse": 3.2286436958525004
       }
     }
