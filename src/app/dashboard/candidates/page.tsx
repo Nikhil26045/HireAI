@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import RecruiterLayout from "@/components/layouts/RecruiterLayout";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
@@ -269,6 +270,12 @@ export default function CandidatesPage() {
                       {/* Actions */}
                       <td className="px-5 py-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">
+                          <Link
+                            href={`/dashboard/candidates/${candidate.id}`}
+                            className="inline-flex h-8 items-center rounded-lg border border-blue-200 bg-blue-50 px-2.5 text-xs font-medium text-accent-700 hover:bg-blue-100 transition-colors"
+                          >
+                            Score Breakdown
+                          </Link>
                           <Button
                             variant="ghost"
                             size="sm"
