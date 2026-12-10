@@ -16,6 +16,7 @@ from app.routers import transcriptions
 from app.routers import ai_evaluations
 from app.routers import final_evaluations
 from app.routers import candidate_dashboard
+from app.routers import candidates
 
 app = FastAPI(
     title="HireAI API",
@@ -40,6 +41,7 @@ app.include_router(transcriptions.router)
 app.include_router(ai_evaluations.router)
 app.include_router(final_evaluations.router)
 app.include_router(candidate_dashboard.router)
+app.include_router(candidates.router)
 
 
 @app.get("/")
