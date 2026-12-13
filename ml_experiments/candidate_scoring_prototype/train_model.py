@@ -69,8 +69,8 @@ def train_and_evaluate():
         raise FileNotFoundError(f"Training data not found at {data_path}. Run generate_training_data.py first.")
 
     df = pd.read_csv(data_path)
-    X = df[FEATURE_NAMES]
-    y = df["overall_candidate_score_proxy"]
+    X = df[FEATURE_NAMES].to_numpy()
+    y = df["overall_candidate_score_proxy"].to_numpy()
 
     # 80/20 Holdout Train/Test Split
     X_train, X_test, y_train, y_test = train_test_split(
