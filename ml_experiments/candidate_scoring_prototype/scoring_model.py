@@ -62,6 +62,7 @@ FEATURE_NAMES = [
 ]
 
 PROTECTED_ATTRIBUTES = {
+    "name",
     "gender",
     "sex",
     "college",
@@ -145,11 +146,15 @@ def score_candidate_ml(candidate: Dict[str, Any]) -> Dict[str, Any]:
     fallbacks_applied: List[str] = []
 
     # 1. Demographic & Protected Attributes Protection
+    seen_protected = set()
     for key in list(candidate.keys()):
-        if key.lower() in PROTECTED_ATTRIBUTES:
-            fallbacks_applied.append(
-                f"Ignored protected demographic attribute '{key}'. Demographic fields do not influence scoring."
-            )
+        lower_key = key.lower()
+        if lower_key in PROTECTED_ATTRIBUTES and candidate.get(key) is not None:
+            if lower_key not in seen_protected:
+                seen_protected.add(lower_key)
+                fallbacks_applied.append(
+                    f"Ignored protected demographic attribute '{key}'. Demographic fields do not influence scoring."
+                )
 
     # 2. Category evaluations through rule-based functions to obtain status and fallback auditing
     resume_res = calculate_resume_score(candidate)
