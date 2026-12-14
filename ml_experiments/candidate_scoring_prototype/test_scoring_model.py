@@ -174,6 +174,78 @@ class TestCandidateScoringML(unittest.TestCase):
         scoring_model._CACHED_METRICS = None
         scoring_model._LOAD_ERROR = None
 
+    def test_protected_attributes_flagged_only_when_not_none(self):
+        """Regression: name/gender/college flagged when set; omitted/None photo/age NOT flagged."""
+        cand = dict(self.typical_candidate)
+        cand.update({"name": "Fake Person", "gender": "F", "college": "Fake College", "photo": None})
+        res = score_candidate_ml(cand)
+        flags_text = " ".join(res["fallbacks_applied"]).lower()
+        for field in ("name", "gender", "college"):
+            self.assertIn(field, flags_text)
+        self.assertNotIn("photo", flags_text)
+        self.assertNotIn("age", flags_text)
+
+    def test_protected_attributes_do_not_change_score_via_score_candidate_payload(self):
+        """Regression: score_candidate_payload score is identical with and without protected fields."""
+        from scoring_schema import CandidateScoreRequest
+        from score_service import score_candidate_payload
+
+        base_resp = score_candidate_payload(CandidateScoreRequest(**self.typical_candidate))
+        prot_resp = score_candidate_payload(
+            CandidateScoreRequest(
+                **self.typical_candidate,
+                name="Fake Person",
+                gender="F",
+                college="Fake College",
+            )
+        )
+        self.assertEqual(base_resp.overall_candidate_score, prot_resp.overall_candidate_score)
+        self.assertEqual(base_resp.category_scores, prot_resp.category_scores)
+
+    def test_protected_attributes_do_not_change_score(self):
+        """Regression: score with and without protected fields is identical."""
+        base_res = score_candidate_ml(dict(self.typical_candidate))
+        with_protected = dict(self.typical_candidate)
+        with_protected.update({"name": "Fake Person", "gender": "F", "college": "Fake College"})
+        prot_res = score_candidate_ml(with_protected)
+        self.assertEqual(base_res["overall_candidate_score"], prot_res["overall_candidate_score"])
+        self.assertEqual(base_res["category_scores"], prot_res["category_scores"])
+
+    def test_protected_attributes_via_score_candidate_payload(self):
+        """Regression: score_candidate_payload flags sent protected fields and ignores omitted/None."""
+        from scoring_schema import CandidateScoreRequest
+        from score_service import score_candidate_payload
+
+        req = CandidateScoreRequest(
+            **self.typical_candidate,
+            name="Fake Person",
+            gender="F",
+            college="Fake College",
+        )
+        resp = score_candidate_payload(req)
+        flags_text = " ".join(resp.flags).lower()
+        for field in ("name", "gender", "college"):
+            self.assertIn(field, flags_text)
+        self.assertNotIn("photo", flags_text)
+        self.assertNotIn("age", flags_text)
+
+    def test_protected_attributes_do_not_change_score_via_score_candidate_payload(self):
+        """Regression: score_candidate_payload score is identical with and without protected fields."""
+        from scoring_schema import CandidateScoreRequest
+        from score_service import score_candidate_payload
+
+        base_resp = score_candidate_payload(CandidateScoreRequest(**self.typical_candidate))
+        prot_resp = score_candidate_payload(
+            CandidateScoreRequest(
+                **self.typical_candidate,
+                name="Fake Person",
+                gender="F",
+                college="Fake College",
+            )
+        )
+        self.assertEqual(base_resp.overall_candidate_score, prot_resp.overall_candidate_score)
+        self.assertEqual(base_resp.category_scores, prot_resp.category_scores)
+
 
 if __name__ == "__main__":
     unittest.main()
