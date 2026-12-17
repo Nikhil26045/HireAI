@@ -18,8 +18,7 @@ from app.models.parsed_resume import ParsedResume
 from app.models.candidate_score import CandidateScore
 from app.models.interview_session import InterviewSession, InterviewStatus
 from app.models.interview_response import InterviewResponse
-from app.core.auth import get_current_user
-
+from app.routers.auth import get_current_user
 
 router = APIRouter(
     prefix="/candidate/dashboard",
