@@ -33,3 +33,6 @@ Icon?
 # Resume uploads
 storage/resumes/*
 !storage/resumes/.gitkeep
+
+# Project archives
+*.zip
