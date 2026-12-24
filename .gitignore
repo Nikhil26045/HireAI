@@ -49,4 +49,5 @@ storage/resumes/*
 !storage/resumes/.gitkeep
 
 # macOS
+*.zip
 Icon?
