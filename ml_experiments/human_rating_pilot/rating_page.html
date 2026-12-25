@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HireAI rating pilot</title>
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --text:#1c2128; --muted:#5b6673; --line:#dde1e6;
+  --accent:#2f5bd8; --accent-text:#ffffff; --ok:#1f8a4c; --warn:#b7791f; --chip:#eef1f5;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#13161a; --panel:#1b1f25; --text:#e6e9ee; --muted:#9aa5b1; --line:#2c333b;
+         --accent:#6d8dff; --accent-text:#0e1116; --ok:#4cc380; --warn:#e0a84a; --chip:#262c34; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 8px}
+.muted{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=text]{width:100%;max-width:320px;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:1rem}
+input[type=number]{width:90px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:1rem}
+input[type=range]{flex:1;min-width:160px}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0;font-size:.9rem}
+.kv{margin:2px 0}.kv b{display:inline-block;min-width:120px;color:var(--muted);font-weight:600}
+ul{margin:4px 0 8px 20px;padding:0}
+.qa{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.q{font-weight:600}
+.ans{margin-top:4px;white-space:pre-wrap}
+.bar{height:8px;background:var(--chip);border-radius:999px;overflow:hidden}
+.bar>div{height:100%;background:var(--accent)}
+.nav{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.nav button{padding:3px 8px;font-size:.85rem;min-width:36px}
+.nav .done{border-color:var(--ok);color:var(--ok)}
+.nav .part{border-color:var(--warn);color:var(--warn)}
+.nav .cur{outline:2px solid var(--accent)}
+.locked{color:var(--ok);font-weight:600}
+.scale{font-size:.92rem}
+.scale td{padding:2px 10px 2px 0;vertical-align:top}
+.warn{color:var(--warn)}
+details summary{cursor:pointer;font-weight:600}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="setup" class="panel">
+  <h1>HireAI rating pilot</h1>
+  <p class="muted">Rate each candidate card on your own. Do not discuss scores with the other rater until both of you have finished.</p>
+  <label for="rater">Your rater ID (for example your initials)</label>
+  <input type="text" id="rater" maxlength="20" autocomplete="off">
+  <label for="file">Cards file (cards.json)</label>
+  <input type="file" id="file" accept=".json,application/json">
+  <p class="muted" id="fileInfo"></p>
+  <div class="row"><button class="primary" id="start">Start rating</button></div>
+  <p class="warn" id="setupErr"></p>
+  <details style="margin-top:14px"><summary>How to rate (read once)</summary>
+    <p><b>Score every card twice, from 0 to 100.</b></p>
+    <p><b>Step 1, before the interview:</b> you see only the job and the resume. Score how well this candidate fits this job: skills, experience, seniority, education. Once you lock this score you cannot change it.</p>
+    <p><b>Step 2, after the interview:</b> the interview answers appear. Score your overall impression of the candidate for this job now. Judge how correct and clear each answer is, not whether the question suits the job.</p>
+    <table class="scale">
+      <tr><td><b>0 to 20</b></td><td>Clearly unsuitable</td></tr>
+      <tr><td><b>20 to 40</b></td><td>Weak, major gaps</td></tr>
+      <tr><td><b>40 to 60</b></td><td>Borderline, could go either way</td></tr>
+      <tr><td><b>60 to 80</b></td><td>Good, would likely move forward</td></tr>
+      <tr><td><b>80 to 100</b></td><td>Strong, would definitely move forward</td></tr>
+    </table>
+    <p class="muted">Use the whole range. Do not look for patterns across cards, and score only what is on the card. Your scores are saved in this browser as you go, but export the CSV regularly as a backup.</p>
+  </details>
+</div>
+
+<div id="main" class="hidden">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <div><h1 id="title">Card</h1><div class="muted" id="sub"></div></div>
+      <div class="row">
+        <button id="prev">Previous</button>
+        <button id="exportBtn">Export CSV</button>
+      </div>
+    </div>
+    <div class="bar" style="margin-top:10px"><div id="barfill" style="width:0%"></div></div>
+    <div class="nav" id="nav"></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel"><h2>Job</h2><div id="job"></div></div>
+    <div class="panel"><h2>Candidate resume</h2><div id="resume"></div></div>
+  </div>
+
+  <div class="panel" id="step1">
+    <h2>Step 1: fit before the interview</h2>
+    <div id="preLockedMsg" class="locked hidden"></div>
+    <div id="preControls">
+      <div class="row">
+        <input type="range" id="preRange" min="0" max="100" step="1" value="50">
+        <input type="number" id="preNum" min="0" max="100" step="1" placeholder="0-100">
+        <button class="primary" id="preLock" disabled>Lock score and show interview</button>
+      </div>
+      <p class="muted" style="margin:6px 0 0">Move the slider or type a number. You cannot change this score after locking.</p>
+    </div>
+  </div>
+
+  <div class="panel hidden" id="step2">
+    <h2>Interview</h2>
+    <div id="interview"></div>
+    <h2 style="margin-top:16px">Step 2: overall score after the interview</h2>
+    <div class="row">
+      <input type="range" id="finRange" min="0" max="100" step="1" value="50">
+      <input type="number" id="finNum" min="0" max="100" step="1" placeholder="0-100">
+      <button class="primary" id="finSave" disabled>Save and next card</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY_CARDS = "hireai_pilot_cards_v1";
+  var KEY_RATINGS = "hireai_pilot_ratings_v1_";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var state = { rater:"", cards:[], ratings:{}, idx:0, stageStart:0 };
+  var pendingCards = null;
+
+  function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function lsSet(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
+
+  // ---------- seeded shuffle so each rater sees a different order ----------
+  function hashStr(s){ var h=2166136261>>>0; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
+  function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  function shuffled(arr, seed){
+    var a = arr.slice(), r = mulberry32(seed);
+    for (var i=a.length-1;i>0;i--){ var j=Math.floor(r()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+
+  // ---------- DOM helpers (textContent only, never innerHTML with data) ----------
+  function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined && text!==null) e.textContent=String(text); return e; }
+  function kv(label, value){ var d=el("div","kv"); d.appendChild(el("b",null,label)); d.appendChild(document.createTextNode(" "+(value===undefined||value===null||value===""?"-":value))); return d; }
+  function chips(label, list){
+    var d=el("div","kv"); d.appendChild(el("b",null,label));
+    if(!list||!list.length){ d.appendChild(document.createTextNode(" -")); return d; }
+    var s=el("span"); list.forEach(function(x){ s.appendChild(el("span","chip",x)); }); d.appendChild(s); return d;
+  }
+  function bullets(label, list){
+    var d=el("div"); d.appendChild(el("div","muted",label));
+    var u=el("ul"); (list||[]).forEach(function(x){ u.appendChild(el("li",null,x)); }); d.appendChild(u); return d;
+  }
+
+  // ---------- storage ----------
+  function saveRatings(){ lsSet(KEY_RATINGS+state.rater, JSON.stringify(state.ratings)); }
+  function loadRatings(){
+    var raw = lsGet(KEY_RATINGS+state.rater);
+    try { state.ratings = raw ? JSON.parse(raw) : {}; } catch(e){ state.ratings = {}; }
+  }
+
+  // ---------- setup ----------
+  var stored = lsGet(KEY_CARDS);
+  if (stored) {
+    try { var sc = JSON.parse(stored); if (Array.isArray(sc) && sc.length){ pendingCards = sc; $("fileInfo").textContent = "Using "+sc.length+" cards already loaded in this browser. Choose a file only if you want to replace them."; } } catch(e){}
+  }
+  $("file").addEventListener("change", function(ev){
+    var f = ev.target.files[0]; if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      try {
+        var data = JSON.parse(rd.result);
+        if (!Array.isArray(data)) data = Object.keys(data).map(function(k){ return data[k]; });
+        if (!data.length || !data[0].card_id || !data[0].job || !data[0].resume) throw new Error("not a cards file");
+        pendingCards = data; lsSet(KEY_CARDS, JSON.stringify(data));
+        $("fileInfo").textContent = "Loaded "+data.length+" cards."; $("setupErr").textContent="";
+      } catch(e){ pendingCards=null; $("setupErr").textContent = "That file does not look like cards.json."; }
+    };
+    rd.readAsText(f);
+  });
+  $("start").addEventListener("click", function(){
+    var r = $("rater").value.trim().replace(/[^A-Za-z0-9_-]/g,"");
+    if (!r){ $("setupErr").textContent = "Enter your rater ID (letters and numbers)."; return; }
+    if (!pendingCards){ $("setupErr").textContent = "Choose the cards.json file first."; return; }
+    state.rater = r;
+    state.cards = shuffled(pendingCards, hashStr("hireai-"+r));
+    loadRatings();
+    // resume at the first card that is not fully done
+    state.idx = 0;
+    for (var i=0;i<state.cards.length;i++){ var rt=state.ratings[state.cards[i].card_id]; if(!rt || rt.final===undefined){ state.idx=i; break; } if(i===state.cards.length-1) state.idx=i; }
+    $("setup").classList.add("hidden"); $("main").classList.remove("hidden");
+    render();
+  });
+
+  // ---------- slider + number sync ----------
+  function wire(range, num, btn){
+    var touched = false;
+    function check(){ var v = Number(num.value); btn.disabled = !(touched && num.value!=="" && v>=0 && v<=100 && isFinite(v)); }
+    range.oninput = function(){ touched = true; num.value = range.value; check(); };
+    num.oninput = function(){ var v=Number(num.value); if(num.value!=="" && isFinite(v)){ v=Math.max(0,Math.min(100,v)); range.value=v; touched=true; } check(); };
+    return { reset:function(val){ touched = (val!==undefined); range.value = (val!==undefined?val:50); num.value = (val!==undefined?val:""); check(); } };
+  }
+  var preW = wire($("preRange"), $("preNum"), $("preLock"));
+  var finW = wire($("finRange"), $("finNum"), $("finSave"));
+
+  // ---------- rendering ----------
+  function currentCard(){ return state.cards[state.idx]; }
+  function isDone(id){ var r=state.ratings[id]; return r && r.pre!==undefined && r.final!==undefined; }
+  function isPart(id){ var r=state.ratings[id]; return r && r.pre!==undefined && r.final===undefined; }
+
+  function renderNav(){
+    var n=$("nav"); n.textContent="";
+    state.cards.forEach(function(c,i){
+      var b=el("button",null,i+1);
+      if (isDone(c.card_id)) b.className="done"; else if (isPart(c.card_id)) b.className="part";
+      if (i===state.idx) b.className += " cur";
+      b.onclick=function(){ state.idx=i; render(); };
+      n.appendChild(b);
+    });
+    var done = state.cards.filter(function(c){ return isDone(c.card_id); }).length;
+    $("barfill").style.width = (100*done/state.cards.length)+"%";
+    return done;
+  }
+
+  function render(){
+    var c = currentCard(); if(!c) return;
+    var done = renderNav();
+    $("title").textContent = "Card "+(state.idx+1)+" of "+state.cards.length;
+    $("sub").textContent = "Rater "+state.rater+" | "+done+" cards completed";
+
+    var j=c.job, r=c.resume;
+    var jb=$("job"); jb.textContent="";
+    jb.appendChild(kv("Title", j.job_title)); jb.appendChild(kv("Seniority", j.seniority)); jb.appendChild(kv("Industry", j.industry));
+    jb.appendChild(chips("Must have", j.must_have_skills)); jb.appendChild(chips("Nice to have", j.nice_to_have_skills));
+    if (j.description) jb.appendChild(kv("Description", j.description));
+    jb.appendChild(bullets("Responsibilities", j.responsibilities)); jb.appendChild(bullets("Requirements", j.requirements));
+
+    var rb=$("resume"); rb.textContent="";
+    rb.appendChild(kv("Current role", r.role)); rb.appendChild(kv("Seniority", r.seniority));
+    rb.appendChild(kv("Experience", (r.years_experience!==undefined?r.years_experience+" years":"-")));
+    rb.appendChild(kv("Industry", r.industry)); rb.appendChild(kv("Education", r.education));
+    rb.appendChild(chips("Skills", r.skills)); if (r.summary) rb.appendChild(kv("Summary", r.summary));
+    rb.appendChild(bullets("Experience", r.experience_bullets));
+
+    var rt = state.ratings[c.card_id] || {};
+    state.stageStart = Date.now();
+    var preDone = rt.pre !== undefined;
+    $("preControls").classList.toggle("hidden", preDone);
+    $("preLockedMsg").classList.toggle("hidden", !preDone);
+    if (preDone) $("preLockedMsg").textContent = "Step 1 score locked: "+rt.pre;
+    else preW.reset(undefined);
+
+    $("step2").classList.toggle("hidden", !preDone);
+    if (preDone){
+      var iv=$("interview"); iv.textContent="";
+      (c.interview||[]).forEach(function(q,i){
+        var d=el("div", i?"qa":""); d.appendChild(el("div","q","Question "+(i+1)+": "+q.question)); d.appendChild(el("div","ans",q.candidate_answer)); iv.appendChild(d);
+      });
+      finW.reset(rt.final);
+      $("finSave").textContent = (state.idx < state.cards.length-1) ? "Save and next card" : "Save";
+    }
+    $("prev").disabled = state.idx===0;
+    window.scrollTo(0,0);
+  }
+
+  // ---------- actions ----------
+  $("preLock").addEventListener("click", function(){
+    var c=currentCard(), v=Math.round(Number($("preNum").value));
+    var rt = state.ratings[c.card_id] || {};
+    rt.pre=v; rt.pre_time=new Date().toISOString(); rt.pre_sec=Math.round((Date.now()-state.stageStart)/1000);
+    state.ratings[c.card_id]=rt; saveRatings(); render();
+  });
+  $("finSave").addEventListener("click", function(){
+    var c=currentCard(), v=Math.round(Number($("finNum").value));
+    var rt = state.ratings[c.card_id];
+    rt.final=v; rt.final_time=new Date().toISOString(); rt.final_sec=Math.round((Date.now()-state.stageStart)/1000);
+    saveRatings();
+    if (state.idx < state.cards.length-1) state.idx++;
+    render();
+  });
+  $("prev").addEventListener("click", function(){ if(state.idx>0){ state.idx--; render(); } });
+
+  $("exportBtn").addEventListener("click", function(){
+    var lines=["rater_id,card_id,pre_interview_score,final_score,pre_seconds,final_seconds,pre_time,final_time"];
+    state.cards.forEach(function(c){
+      var r=state.ratings[c.card_id]; if(!r || r.pre===undefined) return;
+      function f(x){ return x===undefined?"":x; }
+      lines.push([state.rater,c.card_id,f(r.pre),f(r.final),f(r.pre_sec),f(r.final_sec),f(r.pre_time),f(r.final_time)].join(","));
+    });
+    var blob=new Blob([lines.join("\n")+"\n"],{type:"text/csv"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ratings_"+state.rater+".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+})();
+</script>
+</body>
+</html>
