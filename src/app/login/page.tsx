@@ -2,7 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { LogIn, Eye, EyeOff } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { ApiError } from "@/lib/api";
 import PublicLayout from "@/components/layouts/PublicLayout";
 import Badge from "@/components/ui/Badge";
 import ScrollReveal from "@/components/home/ScrollReveal";
@@ -49,6 +52,8 @@ function validate(data: FormData): FormErrors {
    ═══════════════════════════════════════════════════════════ */
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { login } = useAuth();
   /* ── State ── */
   const [formData, setFormData] = useState<FormData>({
     email: "",
@@ -57,6 +62,7 @@ export default function LoginPage() {
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [apiError, setApiError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -75,21 +81,29 @@ export default function LoginPage() {
     }
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    setApiError(null);
 
     const validationErrors = validate(formData);
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) return;
 
-    // Simulate loading — no API call
     setIsLoading(true);
-
-    setTimeout(() => {
+    try {
+      const me = await login(formData.email.trim(), formData.password);
+      router.push(me.role === "recruiter" ? "/dashboard" : "/candidate");
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setApiError(err.message);
+      } else {
+        setApiError("Unable to sign in. Please try again.");
+      }
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   }
 
   return (
@@ -145,6 +159,11 @@ export default function LoginPage() {
               {/* ── Card ── */}
               <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-card sm:p-8 lg:p-10">
                 <form onSubmit={handleSubmit} noValidate>
+                  {apiError && (
+                    <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                      {apiError}
+                    </div>
+                  )}
                   <div className="space-y-4 sm:space-y-5">
                     {/* Email Address */}
                     <Input
