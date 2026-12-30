@@ -2,12 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Eye,
   EyeOff,
   BriefcaseBusiness,
 } from "lucide-react";
+import { ApiError, registerUser } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 import PublicLayout from "@/components/layouts/PublicLayout";
 import Badge from "@/components/ui/Badge";
 import ScrollReveal from "@/components/home/ScrollReveal";
@@ -134,6 +137,8 @@ function validate(data: FormData): FormErrors {
    ═══════════════════════════════════════════════════════════ */
 
 export default function CompanyRegisterPage() {
+  const router = useRouter();
+  const { login } = useAuth();
   /* ── State ── */
   const [formData, setFormData] = useState<FormData>({
     companyName: "",
@@ -149,6 +154,7 @@ export default function CompanyRegisterPage() {
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [apiError, setApiError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -171,21 +177,30 @@ export default function CompanyRegisterPage() {
     }
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    setApiError(null);
 
     const validationErrors = validate(formData);
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) return;
 
-    // Simulate loading — no API call
     setIsLoading(true);
-
-    setTimeout(() => {
+    try {
+      await registerUser(formData.companyEmail.trim(), formData.password, "recruiter");
+      await login(formData.companyEmail.trim(), formData.password);
+      router.push("/dashboard");
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setApiError(err.message);
+      } else {
+        setApiError("Unable to register. Please try again.");
+      }
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   }
 
   /* ── Shared select styling ── */
@@ -254,6 +269,11 @@ export default function CompanyRegisterPage() {
               {/* ── Card ── */}
               <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-card sm:p-8 lg:p-10">
                 <form onSubmit={handleSubmit} noValidate>
+                  {apiError && (
+                    <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                      {apiError}
+                    </div>
+                  )}
                   {/* ─────────── COMPANY INFORMATION ─────────── */}
                   <fieldset>
                     <legend className="mb-4 flex w-full items-center gap-3">
